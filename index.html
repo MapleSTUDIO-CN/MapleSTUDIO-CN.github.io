@@ -257,13 +257,11 @@
             box-shadow:
                 0 4px 12px rgba(0, 0, 0, 0.28),
                 inset 0 1px 0 rgba(255, 255, 255, 0.14);
-            -webkit-backdrop-filter: blur(20px) saturate(200%);
-            backdrop-filter: blur(20px) saturate(200%);
             -webkit-backface-visibility: hidden;
             backface-visibility: hidden;
             pointer-events: none;
             z-index: 0;
-            will-change: transform, width, height;
+            will-change: transform;
         }
 
         html.has-bg .nav-indicator {
@@ -847,9 +845,32 @@
             border-color: var(--accent);
         }
 
+        /* option 必须用不透明背景色，否则 Chrome/Windows 会退化为系统白底 */
         .poem-select option {
-            background: var(--panel-alt);
-            color: var(--text);
+            background-color: #282c34;
+            color: #dcdfe4;
+        }
+
+        [data-base="light"] .poem-select option {
+            background-color: #ffffff;
+            color: #1f2328;
+        }
+
+        html.has-bg .poem-select option {
+            background-color: #282c34;
+            color: #ffffff;
+        }
+
+        html.has-bg .poem-select {
+            background-color: rgba(40, 44, 52, 0.92);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+
+        html.has-bg .poem-select:hover,
+        html.has-bg .poem-select:focus {
+            border-color: var(--accent);
+            background-color: rgba(40, 44, 52, 0.96);
         }
 
         /* =====================
@@ -937,7 +958,7 @@
             /* ---- 背景图映射表（与设置页卡片 data-value 一一对应） ---- */
             var BG_IMAGES = {
                 '0': 'Pictures/甘城猫猫.jpg',
-                '1': 'Pictures/星轨.webp',
+                '1': 'Pictures/星轨.jpg',
                 '2': 'Pictures/原神.jpg',
                 '3': 'Pictures/我的世界.jpg',
                 '4': 'Pictures/崩铁.jpg'
@@ -1059,7 +1080,7 @@
                 <!-- 5 个背景槽位：data-value 与 BG_IMAGES 一一对应 -->
                 <div class="bg-row" id="bgRow">
                     <button class="bg-card" data-value="0"><img src="Pictures/甘城猫猫.jpg" alt=""></button>
-                    <button class="bg-card" data-value="1"><img src="Pictures/星轨.webp" alt=""></button>
+                    <button class="bg-card" data-value="1"><img src="Pictures/星轨.jpg" alt=""></button>
                     <button class="bg-card" data-value="2"><img src="Pictures/原神.jpg" alt=""></button>
                     <button class="bg-card" data-value="3"><img src="Pictures/我的世界.jpg" alt=""></button>
                     <button class="bg-card" data-value="4"><img src="Pictures/崩铁.jpg" alt=""></button>
@@ -1884,6 +1905,27 @@
             }
         }
 
+        /* 预热 indicator 的合成层与 transition 轨道，消除刷新后首次点击卡顿 */
+        function warmupIndicator() {
+            var curTf = indicator.style.transform || 'translateX(0)';
+            var curW  = indicator.style.width;
+            var curH  = indicator.style.height;
+
+            indicator.style.transition =
+                'transform 0.001s linear, width 0.001s linear, height 0.001s linear';
+            indicator.style.transform = curTf;
+            void indicator.offsetWidth;
+
+            requestAnimationFrame(function () {
+                indicator.style.transform = curTf;
+                if (curW) indicator.style.width  = curW;
+                if (curH) indicator.style.height = curH;
+                setTimeout(function () {
+                    indicator.style.transition = '';
+                }, 16);
+            });
+        }
+
         (function init() {
             cacheDefaultTexts();
 
@@ -1910,6 +1952,7 @@
             requestAnimationFrame(function () {
                 layoutNav(navPos);
                 positionIndicator(nav.querySelector('.nav-tab.active'), false);
+                warmupIndicator();
                 document.querySelectorAll('#navRow .option-btn').forEach(function (btn) {
                     btn.classList.toggle('active', btn.dataset.nav === navPos);
                 });
